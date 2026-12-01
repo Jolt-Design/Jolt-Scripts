@@ -749,12 +749,35 @@ describe('Config', () => {
       expect(result).toBe('-p {compose:project}')
     })
 
-    it('should leave unknown compose variables unchanged', async () => {
+    it('should replace {compose:volume.…} and {compose:network.…} with their full names', async () => {
       const config = new Config()
+      vi.mocked(utils.execC).mockResolvedValue({
+        stdout: JSON.stringify({
+          name: 'my-project',
+          services: {},
+          volumes: { db_data: { name: 'my-project_db_data' }, 'a.b': { name: 'my-project_a.b' } },
+          networks: { default: { name: 'my-project_default' } },
+        }),
+      } as any)
 
-      const result = await config.parseArg('{compose:unknown}')
+      const result = await config.parseArg('{compose:volume.db_data} {compose:volume.a.b} {compose:network.default}')
 
-      expect(result).toBe('{compose:unknown}')
+      expect(result).toBe('my-project_db_data my-project_a.b my-project_default')
+    })
+
+    it.each([
+      '{compose:unknown}',
+      '{compose:project.x}',
+      '{compose:volume}',
+      '{compose:volume.x}',
+      '{compose:network.x}',
+    ])('should leave %s unchanged when it does not exist', async (placeholder) => {
+      const config = new Config()
+      vi.mocked(utils.execC).mockResolvedValue({ stdout: JSON.stringify({ name: 'my-project', services: {} }) } as any)
+
+      const result = await config.parseArg(placeholder)
+
+      expect(result).toBe(placeholder)
     })
   })
 })

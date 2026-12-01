@@ -739,9 +739,17 @@ export class Config {
   }
 
   async composeVar(name: string): Promise<string | undefined> {
-    switch (name) {
+    const composeConfig = await this.getComposeConfig()
+    const [type, ...rest] = name.split('.')
+    const key = rest.join('.')
+
+    switch (type) {
       case 'project':
-        return (await this.getComposeConfig())?.name
+        return key ? undefined : composeConfig?.name
+      case 'volume':
+        return composeConfig?.volumes?.[key]?.name
+      case 'network':
+        return composeConfig?.networks?.[key]?.name
     }
   }
 

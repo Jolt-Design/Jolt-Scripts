@@ -16,7 +16,8 @@ Sites
 Templating
   Config values and many arguments can contain {type:variable} placeholders. Types: arg, param, cmd, compose, db,
   tf/tofu/terraform, conf/config, git, site. For example {tf:cluster_name}, {config:imageName}, {cmd:docker} or
-  {compose:project}.
+  {compose:project}. {compose:volume.<name>} and {compose:network.<name>} give the full names of Compose volumes and
+  networks.
 
 Dev and prod
   Commands with --dev use the development variants of config keys, image tags, ECS clusters and so on.
