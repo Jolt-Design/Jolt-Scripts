@@ -12,6 +12,7 @@ import {
   fileExists,
   keyToConst,
   replaceAsync,
+  slugify,
   which,
 } from '../src/utils.js'
 
@@ -81,6 +82,15 @@ describe('utils', () => {
       expect(keyToConst('helloWorld')).toBe('HELLO_WORLD')
       expect(keyToConst('myVariableName')).toBe('MY_VARIABLE_NAME')
       expect(keyToConst('single')).toBe('SINGLE')
+    })
+  })
+
+  describe('slugify', () => {
+    it('should only keep characters Compose allows in a project name', () => {
+      expect(slugify('My-Site')).toBe('my-site')
+      expect(slugify('wme_lms')).toBe('wme_lms')
+      expect(slugify('feature/ABC 1.2')).toBe('feature-abc-1-2')
+      expect(slugify('_.hidden')).toBe('hidden')
     })
   })
 

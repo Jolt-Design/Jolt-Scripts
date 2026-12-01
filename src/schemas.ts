@@ -13,6 +13,10 @@ export const PrepareCommandSchema = z.object({
     .optional()
     .default(false)
     .describe('If true, the parsed text of the command is hidden. Useful if the command contains secrets.'),
+  worktree: z
+    .enum(['setup', 'up'])
+    .optional()
+    .describe('Also run the command in a Git worktree, as part of `jolt worktree setup` or `jolt worktree up`'),
 })
 
 export const PrepareCommandsSchema = z.array(
@@ -21,6 +25,8 @@ export const PrepareCommandsSchema = z.array(
 
 // Site-specific configuration schema
 export const SiteConfigSchema = z.record(z.string(), z.string())
+
+export const DEFAULT_DB_ROOT_PASS = 'joltwprootpass'
 
 export const DEFAULT_ACF_PRO_LICENSE = '{ssm:/prod/sharedInfrastructure/acfPro/licenseKey}'
 
@@ -101,6 +107,11 @@ export const JoltConfigSchema = z
     dbName: z.string().optional().describe('Name of the database schema to use'),
     dbUser: z.string().optional().describe('Username for the database container'),
     dbPass: z.string().optional().describe('Password for the database container'),
+    dbRootPass: z
+      .string()
+      .optional()
+      .describe('Root password for the local database container, used to copy databases for Git worktrees')
+      .default(DEFAULT_DB_ROOT_PASS),
 
     // WordPress Configuration
     devPlugins: z.string().optional().describe('WordPress plugins to activate on development servers'),

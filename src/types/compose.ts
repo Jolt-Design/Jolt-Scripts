@@ -42,7 +42,8 @@ export type ComposeService = {
   cap_add?: string[]
   cap_drop?: string[]
   container_name?: string
-  env_file?: string
+  depends_on?: Record<string, unknown>
+  env_file?: { path: string; required?: boolean; format?: string }[]
   expode: string[]
   extends?: {
     file: string
