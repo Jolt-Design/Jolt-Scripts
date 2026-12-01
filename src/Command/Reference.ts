@@ -14,8 +14,9 @@ Sites
   site used when neither is given. \`jolt config sites\` lists the site names.
 
 Templating
-  Config values and many arguments can contain {type:variable} placeholders. Types: arg, param, cmd, db,
-  tf/tofu/terraform, conf/config, git, site. For example {tf:cluster_name}, {config:imageName} or {cmd:docker}.
+  Config values and many arguments can contain {type:variable} placeholders. Types: arg, param, cmd, compose, db,
+  tf/tofu/terraform, conf/config, git, site. For example {tf:cluster_name}, {config:imageName}, {cmd:docker} or
+  {compose:project}.
 
 Dev and prod
   Commands with --dev use the development variants of config keys, image tags, ECS clusters and so on.

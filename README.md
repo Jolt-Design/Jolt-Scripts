@@ -99,6 +99,8 @@ Override external tool commands:
 
 Config values and command arguments can contain `{type:name}` placeholders, such as `{conf:themePath}`, `{tf:db_seeds_bucket}` or `{cmd:yarn}`. If a placeholder can't be resolved, it's left as written.
 
+`{compose:project}` is the Compose project name that `docker compose config` reports for the current directory.
+
 `{ssm:/path/to/parameter}` reads an AWS SSM parameter with `aws ssm get-parameter --with-decryption`, in `AWS_REGION` (default `eu-west-1`). Values are cached for the rest of the run. Values of `SecureString` parameters are replaced with `***` wherever Jolt Scripts prints the command it's running. The same goes for Terraform outputs marked `sensitive` that are read with `{tf:…}`.
 
 #### WordPress Updates
