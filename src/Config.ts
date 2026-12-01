@@ -1,4 +1,5 @@
 import { access, readFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import path from 'node:path'
 import dotenv from 'dotenv'
 import resolvePath from 'object-resolve-path'
@@ -35,12 +36,27 @@ function parseEnvFile(env: Record<string, string>): InternalConfig {
   return parsed
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function mergeConfig(base: Record<string, unknown>, override: Record<string, unknown>): Record<string, unknown> {
+  const merged = { ...base }
+
+  for (const [key, value] of Object.entries(override)) {
+    const existing = merged[key]
+    merged[key] = isPlainObject(existing) && isPlainObject(value) ? mergeConfig(existing, value) : value
+  }
+
+  return merged
+}
+
 export const DEFAULT_AWS_REGION = 'eu-west-1'
 
 export class Config {
   private composeConfig: ComposeConfig | false | undefined
   private config: InternalConfig
-  private _configPath?: string
+  private _configPaths: string[]
   private site: string | undefined
   private tfCache: Record<string, string> | undefined
   private tfSensitiveKeys = new Set<string>()
@@ -51,8 +67,8 @@ export class Config {
   private commandOverrideCache = new Map<string, CommandOverride>()
   private wordPressConfigCache: WordPressConfig | null | undefined
 
-  get configPath() {
-    return this._configPath
+  get configPaths() {
+    return this._configPaths
   }
 
   get internalConfig(): InternalConfig {
@@ -65,12 +81,9 @@ export class Config {
     }
   }
 
-  constructor(config: InternalConfig = {}, configPath: string | undefined = undefined) {
+  constructor(config: InternalConfig = {}, configPaths: string[] = []) {
     this.config = config
-
-    if (configPath) {
-      this._configPath = path.resolve(configPath)
-    }
+    this._configPaths = configPaths.map((x) => path.resolve(x))
   }
 
   setSite(site: string) {
@@ -1019,35 +1032,55 @@ export class Config {
 let cachedConfig: Config
 const siteConfigCache = new Map<string, Config>()
 
+async function readConfigFile(configPath: string): Promise<InternalConfig | undefined> {
+  if (!(await fileExists(configPath))) {
+    return
+  }
+
+  const contents = await readFile(configPath)
+
+  if (contents.length === 0) {
+    return
+  }
+
+  if (configPath.endsWith('.env')) {
+    return parseEnvFile(dotenv.parse(contents))
+  }
+
+  if (configPath.endsWith('.json')) {
+    return JSON.parse(contents.toString())
+  }
+
+  console.error(`Unknown config file type for path ${configPath}`)
+  process.exit(10)
+}
+
 export default async function getConfig() {
   if (!cachedConfig) {
-    const paths = ['.jolt.json', './bin/.env', '.env']
+    const globalConfigDir = process.env.XDG_CONFIG_HOME || path.join(homedir(), '.config')
 
-    for (const path of paths) {
-      if (await fileExists(path)) {
-        const contents = await readFile(path)
+    const layers = [
+      [path.join(globalConfigDir, 'jolt', 'config.json')],
+      ['.jolt.json', './bin/.env', '.env'],
+      ['.jolt.local.json'],
+    ]
 
-        if (contents.length === 0) {
-          continue
+    let mergedConfig: InternalConfig = {}
+    const configPaths: string[] = []
+
+    for (const layer of layers) {
+      for (const configPath of layer) {
+        const layerConfig = await readConfigFile(configPath)
+
+        if (layerConfig) {
+          mergedConfig = mergeConfig(mergedConfig, layerConfig) as InternalConfig
+          configPaths.push(configPath)
+          break
         }
-
-        let parsedConfig: InternalConfig
-
-        if (path.endsWith('.env')) {
-          parsedConfig = parseEnvFile(dotenv.parse(contents))
-        } else if (path.endsWith('.json')) {
-          parsedConfig = JSON.parse(contents.toString())
-        } else {
-          console.error(`Unknown config file type for path ${path}`)
-          process.exit(10)
-        }
-
-        cachedConfig = new Config(parsedConfig, path)
-        break
       }
     }
 
-    cachedConfig ||= new Config()
+    cachedConfig = new Config(mergedConfig, configPaths)
   }
 
   return cachedConfig
@@ -1064,7 +1097,7 @@ export async function getSiteConfig(siteName: string): Promise<Config> {
     const baseConfig = await getConfig()
 
     // Create a fresh instance for this site with the same parsed config
-    const siteConfig = new Config(baseConfig.internalConfig, baseConfig.configPath)
+    const siteConfig = new Config(baseConfig.internalConfig, baseConfig.configPaths)
 
     siteConfig.setSite(siteName)
     siteConfigCache.set(siteName, siteConfig)

@@ -122,7 +122,9 @@ export class ConfigCommand extends JoltCommand {
       context: { stdout },
     } = this
 
-    const sourceString = config.configPath ? ansis.dim(`[Source file: ${config.configPath}]`) : ''
+    const { configPaths } = config
+    const sourceLabel = configPaths.length === 1 ? 'Source file' : 'Source files'
+    const sourceString = configPaths.length > 0 ? ansis.dim(`[${sourceLabel}: ${configPaths.join(', ')}]`) : ''
     const indent = '  '
 
     stdout.write(ansis.bold.blue(`Config: ${sourceString}\n`))

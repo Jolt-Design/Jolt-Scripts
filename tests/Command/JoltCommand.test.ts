@@ -461,7 +461,7 @@ describe('JoltCommand', () => {
         getSites: vi.fn().mockReturnValue({ site1: {}, site2: {}, site3: {} }),
         command: vi.fn().mockResolvedValue('test-command'),
         internalConfig: {},
-        configPath: '.jolt.json',
+        configPaths: ['.jolt.json'],
       } as any)
 
       // Mock getSiteConfig to return different config objects for each site

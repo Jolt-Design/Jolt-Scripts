@@ -41,9 +41,9 @@ describe('Config', () => {
       expect([...config]).toEqual([['testKey', 'testValue']])
     })
 
-    it('should store configPath when provided', () => {
-      const config = new Config({}, '/path/to/config')
-      expect(config.configPath).toBe('/path/to/config')
+    it('should store configPaths when provided', () => {
+      const config = new Config({}, ['/path/to/config', '/path/to/override'])
+      expect(config.configPaths).toEqual(['/path/to/config', '/path/to/override'])
     })
   })
 
