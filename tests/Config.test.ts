@@ -730,5 +730,31 @@ describe('Config', () => {
 
       expect(result).toBe('Value: {ssm:/prod/test/param}')
     })
+
+    it('should replace {compose:project} with the Compose project name', async () => {
+      const config = new Config()
+      vi.mocked(utils.execC).mockResolvedValue({ stdout: JSON.stringify({ name: 'my-project', services: {} }) } as any)
+
+      const result = await config.parseArg('-p {compose:project}-tests')
+
+      expect(result).toBe('-p my-project-tests')
+    })
+
+    it('should leave {compose:project} unchanged when there is no Compose config', async () => {
+      const config = new Config()
+      vi.mocked(utils.execC).mockRejectedValue(new Error('no configuration file provided'))
+
+      const result = await config.parseArg('-p {compose:project}')
+
+      expect(result).toBe('-p {compose:project}')
+    })
+
+    it('should leave unknown compose variables unchanged', async () => {
+      const config = new Config()
+
+      const result = await config.parseArg('{compose:unknown}')
+
+      expect(result).toBe('{compose:unknown}')
+    })
   })
 })

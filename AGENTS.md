@@ -70,7 +70,7 @@ Before finishing any change, run `yarn lint --write`, `yarn build` and `yarn tes
 
 - `getConfig()` loads the **first** existing, non-empty file from `.jolt.json`, `./bin/.env`, `.env`. Files are not
   merged
-- Config values support templating with `{type:variable}`. Types: `arg`, `param`, `cmd`, `db`, `tf`/`tofu`/
+- Config values support templating with `{type:variable}`. Types: `arg`, `param`, `cmd`, `compose`, `db`, `tf`/`tofu`/
   `terraform`, `conf`/`config`, `git`, `site` (e.g. `{tf:cluster_name}`, `{config:imageName}`, `{cmd:docker}`)
 - `sites` holds per-site overrides; `config.setSite()` selects one, and `defaultSite` sets the default
 - External commands can be overridden with environment variables (`DOCKER_COMMAND`, `COMPOSE_COMMAND`,

@@ -22,7 +22,7 @@ import { constToCamel, execC, fileExists, keyToConst, replaceAsync, which } from
 
 const dbImageRegex = /\b(?<type>mysql|mariadb)\b/i
 const ARG_REGEX =
-  /{(?<type>(?:arg|param|cmd|db|tf|tofu|terraform|conf|config|git|site|ssm)):(?<variable>[a-z0-9_.[\]"/-]+)}/gi
+  /{(?<type>(?:arg|param|cmd|compose|db|tf|tofu|terraform|conf|config|git|site|ssm)):(?<variable>[a-z0-9_.[\]"/-]+)}/gi
 const DEFAULT_DEV_PLUGIN_DELAY = 120
 
 function parseEnvFile(env: Record<string, string>): InternalConfig {
@@ -716,6 +716,8 @@ export class Config {
         return params[name] ?? substring
       case 'cmd':
         return this.command(name)
+      case 'compose':
+        return (await this.composeVar(name)) ?? substring
       case 'db':
         return (await this.getDBConfigEntry(name)) ?? substring
       case 'tf':
@@ -734,6 +736,13 @@ export class Config {
     }
 
     return substring
+  }
+
+  async composeVar(name: string): Promise<string | undefined> {
+    switch (name) {
+      case 'project':
+        return (await this.getComposeConfig())?.name
+    }
   }
 
   async getDBConfigEntry(key: string): Promise<string | undefined> {
