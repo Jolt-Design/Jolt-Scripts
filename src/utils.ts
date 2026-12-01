@@ -39,6 +39,16 @@ export function keyToConst(str: string): string {
 }
 
 /**
+ * Makes a name safe to use in a Docker Compose project name
+ */
+export function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '-')
+    .replace(/^[^a-z0-9]+/, '')
+}
+
+/**
  * Detects if an error message indicates a container runtime daemon is not running
  * Supports Docker, Podman, and Rancher Desktop
  */

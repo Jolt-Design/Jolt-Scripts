@@ -11,7 +11,7 @@ Commands are grouped as follows. Run `jolt --help` for the full list.
 - **Database** (`jolt db ...`): dump, reset and wait for the local database.
 - **Docker** (`jolt docker ...`, `jolt build`): build, tag, log in to ECR, push.
 - **Hosting** (`jolt nexcess ...`, `jolt ssh`, `jolt rsync`): Nexcess deploys and server access.
-- **Local development** (`jolt prepare`, `jolt cache flush`): set up a checkout and clear the cache.
+- **Local development** (`jolt prepare`, `jolt cache flush`, `jolt worktree ...`): set up a checkout or a Git worktree and clear the cache.
 - **Utilities** (`jolt cmd`, `jolt template`): run commands and files with placeholders resolved.
 - **WordPress** (`jolt wp ...`): WP-CLI and WordPress updates.
 
@@ -131,8 +131,22 @@ Define preparation commands to run before builds:
       "cmd": "yarn build",
       "name": "Build application",
       "timing": "normal",
-      "fail": true
+      "fail": true,
+      "worktree": "up"
     }
   ]
 }
 ```
+
+`worktree` also runs the command in a Git worktree, as part of `jolt worktree setup` or `jolt worktree up`.
+
+#### Git Worktrees
+
+`jolt worktree` runs a repo's site from a Git worktree beside the main checkout's. See `jolt worktree setup --help` and the other commands' help for details.
+
+- `jolt worktree setup` writes a `compose.override.yml`, which needs to be in the repo's `.gitignore`, and installs what lint, builds and tests need
+- `jolt worktree up` starts the site on the main checkout's database, cache and mail, or on its own copy of the database with `--copy-db`
+- `jolt worktree list` shows each checkout's ports
+- `jolt worktree down` removes the worktree's containers and drops its database copy
+
+They use `wpContainer` and `wpCliContainer`. `--copy-db` also uses `dbRootPass` (default: `joltwprootpass`), which has to match the local database container's root password.

@@ -2,7 +2,7 @@ import { readdir } from 'node:fs/promises'
 import ansis from 'ansis'
 import { Command, Option } from 'clipanion'
 import * as t from 'typanion'
-import getConfig from '../Config.js'
+import getConfig, { type Config } from '../Config.js'
 import { ConfigValidationError } from '../errors.js'
 import type { PrepareCommandConfig, PrepareTimingOption } from '../types/index.js'
 import { directoryExists, execC } from '../utils.js'
@@ -10,6 +10,42 @@ import JoltCommand from './JoltCommand.js'
 
 async function shouldPrepareHusky(): Promise<boolean> {
   return await directoryExists('.husky')
+}
+
+export async function prepareHusky(config: Config, stdout: NodeJS.WritableStream): Promise<void> {
+  if (!(await shouldPrepareHusky())) {
+    return
+  }
+
+  stdout.write(ansis.white('  🐕 Preparing Husky hooks... '))
+
+  const packageJson = await config.getPackageJson()
+
+  const isHuskyInDeps = Boolean(packageJson?.dependencies?.husky || packageJson?.devDependencies?.husky)
+
+  // Check if we're using Yarn 2+ by looking at packageManager field
+  const isYarn2Plus = Boolean(
+    packageJson?.packageManager?.startsWith('yarn@') &&
+      // Extract version, handling both normal versions and SHA versions
+      Number.parseInt(packageJson.packageManager.split('@')[1].split(/[+.]/)[0], 10) >= 2,
+  )
+
+  let huskyCommand: string
+  let huskyArgs: string[]
+
+  if (isHuskyInDeps) {
+    huskyCommand = await config.command('yarn')
+    huskyArgs = ['run', 'husky']
+  } else if (isYarn2Plus) {
+    huskyCommand = await config.command('yarn')
+    huskyArgs = ['dlx', '--quiet', '--package', 'husky', 'husky']
+  } else {
+    huskyCommand = await config.command('npx')
+    huskyArgs = ['--yes', '--prefer-offline', 'husky']
+  }
+
+  await execC(huskyCommand, huskyArgs)
+  stdout.write(ansis.green('OK\n'))
 }
 
 async function shouldPrepareTofu(): Promise<boolean> {
@@ -34,6 +70,47 @@ async function shouldPrepareDevPlugins(): Promise<boolean> {
   const packageJson = await config.getPackageJson()
   const hasWpCommand = Boolean(packageJson?.scripts?.wp)
   return hasWpCommand
+}
+
+export async function runPrepareCommands(
+  { cli, config, context }: JoltCommand,
+  getCommands: (config: Config) => PrepareCommandConfig[],
+): Promise<number> {
+  const { stderr, stdout } = context
+  let commands: PrepareCommandConfig[]
+
+  try {
+    commands = getCommands(config)
+  } catch (error) {
+    if (error instanceof ConfigValidationError) {
+      stderr.write(ansis.red(`${error.message}\n`))
+      return 1
+    }
+
+    throw error
+  }
+
+  for (const command of commands) {
+    const name = command.name || command.cmd
+
+    stdout.write(ansis.white(`  ➕ Running command from config: ${ansis.blue(name)}...\n`))
+
+    const cwdArgs = command.dir ? ['--cwd', command.dir] : []
+    const quietArgs = command.hidden ? ['--quiet'] : []
+    const args = ['cmd', ...quietArgs, ...cwdArgs, command.cmd]
+    const retval = await cli.run(args, context)
+
+    if (command.hidden && retval === 0) {
+      stdout.write(ansis.blue(`Running command: ${ansis.dim('[output hidden by configuration]')}\n`))
+    }
+
+    if (command.fail && retval > 0) {
+      stderr.write(ansis.red(`Error running prepare step ${name}: Returned code ${retval}\n`))
+      return retval
+    }
+  }
+
+  return 0
 }
 
 export class PrepareCommand extends JoltCommand {
@@ -69,50 +146,7 @@ export class PrepareCommand extends JoltCommand {
   })
 
   async runPrepareCommands(timing: PrepareTimingOption): Promise<number> {
-    const {
-      config,
-      cli,
-      context,
-      context: { stderr, stdout },
-    } = this
-
-    const indent = '  '
-    let additionalCommands: PrepareCommandConfig[]
-
-    try {
-      additionalCommands = config.getPrepareCommands(timing)
-    } catch (error) {
-      if (error instanceof ConfigValidationError) {
-        stderr.write(ansis.red(`${error.message}\n`))
-        return 1
-      }
-
-      throw error
-    }
-
-    if (additionalCommands.length > 0) {
-      for (const command of additionalCommands) {
-        const name = command.name || command.cmd
-
-        stdout.write(ansis.white(`${indent}➕ Running command from config: ${ansis.blue(name)}...\n`))
-
-        const cwdArgs = command.dir ? ['--cwd', command.dir] : []
-        const quietArgs = command.hidden ? ['--quiet'] : []
-        const args = ['cmd', ...quietArgs, ...cwdArgs, command.cmd]
-        const retval = await cli.run(args, context)
-
-        if (command.hidden && retval === 0) {
-          stdout.write(ansis.blue(`Running command: ${ansis.dim('[output hidden by configuration]')}\n`))
-        }
-
-        if (command.fail && retval > 0) {
-          stderr.write(ansis.red(`Error running prepare step ${name}: Returned code ${retval}\n`))
-          return retval
-        }
-      }
-    }
-
-    return 0
+    return await runPrepareCommands(this, (config) => config.getPrepareCommands(timing))
   }
 
   async command(): Promise<number | undefined> {
@@ -138,36 +172,8 @@ export class PrepareCommand extends JoltCommand {
       return earlyExitCode
     }
 
-    if (husky && (await shouldPrepareHusky())) {
-      stdout.write(ansis.white(`${indent}🐕 Preparing Husky hooks... `))
-
-      const packageJson = await config.getPackageJson()
-
-      const isHuskyInDeps = Boolean(packageJson?.dependencies?.husky || packageJson?.devDependencies?.husky)
-
-      // Check if we're using Yarn 2+ by looking at packageManager field
-      const isYarn2Plus = Boolean(
-        packageJson?.packageManager?.startsWith('yarn@') &&
-          // Extract version, handling both normal versions and SHA versions
-          Number.parseInt(packageJson.packageManager.split('@')[1].split(/[+.]/)[0], 10) >= 2,
-      )
-
-      let huskyCommand: string
-      let huskyArgs: string[]
-
-      if (isHuskyInDeps) {
-        huskyCommand = await config.command('yarn')
-        huskyArgs = ['run', 'husky']
-      } else if (isYarn2Plus) {
-        huskyCommand = await config.command('yarn')
-        huskyArgs = ['dlx', '--quiet', '--package', 'husky', 'husky']
-      } else {
-        huskyCommand = await config.command('npx')
-        huskyArgs = ['--yes', '--prefer-offline', 'husky']
-      }
-
-      await execC(huskyCommand, huskyArgs)
-      stdout.write(ansis.green('OK\n'))
+    if (husky) {
+      await prepareHusky(config, stdout)
     }
 
     if (tofu && (await shouldPrepareTofu())) {

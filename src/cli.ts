@@ -31,6 +31,12 @@ import { ReferenceCommand } from './Command/Reference.js'
 import { RsyncCommand, SSHCommand } from './Command/SSH.js'
 import { TemplateCommand } from './Command/Template.js'
 import {
+  WorktreeDownCommand,
+  WorktreeListCommand,
+  WorktreeSetupCommand,
+  WorktreeUpCommand,
+} from './Command/Worktree.js'
+import {
   WPCLICommand,
   WPCommand,
   WPUpdateCleanCommand,
@@ -87,4 +93,8 @@ cli.register(CmdCommand)
 cli.register(TemplateCommand)
 cli.register(CloudFrontInvalidateCommand)
 cli.register(PrepareCommand)
+cli.register(WorktreeSetupCommand)
+cli.register(WorktreeUpCommand)
+cli.register(WorktreeListCommand)
+cli.register(WorktreeDownCommand)
 cli.runExit(args)
