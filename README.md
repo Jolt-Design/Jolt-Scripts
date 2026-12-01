@@ -24,11 +24,13 @@ Commands are grouped as follows. Run `jolt --help` for the full list.
 
 ## Configuration
 
-Jolt Scripts supports configuration through multiple sources (in order of precedence):
+Jolt Scripts merges configuration from up to three layers, each overriding the one before it:
 
-1. `.jolt.json` (JSON format)
-2. `./bin/.env` (Environment variables)
-3. `.env` (Environment variables)
+1. Global: `~/.config/jolt/config.json` (or `$XDG_CONFIG_HOME/jolt/config.json`), for settings on one machine
+2. Repo: the first non-empty file out of `.jolt.json`, `./bin/.env` and `.env`
+3. Local: `.jolt.local.json`, for settings in one checkout. Add it to the repo's `.gitignore`
+
+Objects such as `sites` are merged key by key. Anything else, including arrays such as `prepareCommands`, is replaced.
 
 ### JSON Schema
 

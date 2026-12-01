@@ -23,7 +23,7 @@ describe('ConfigCommand', () => {
     asEnvVars: ReturnType<typeof vi.fn>
     getCommandOverride: ReturnType<typeof vi.fn>
     parseArg: ReturnType<typeof vi.fn>
-    configPath: string | undefined
+    configPaths: string[]
     [Symbol.iterator]: ReturnType<typeof vi.fn>
   }
   let mockStdout: { write: Mock }
@@ -52,7 +52,7 @@ describe('ConfigCommand', () => {
       asEnvVars: vi.fn(),
       getCommandOverride: vi.fn(),
       parseArg: vi.fn(),
-      configPath: undefined,
+      configPaths: [],
       [Symbol.iterator]: vi.fn(),
     }
 
@@ -234,12 +234,23 @@ describe('ConfigCommand', () => {
     })
 
     it('should show config source file when available', async () => {
-      mockConfig.configPath = '/path/to/.jolt.json'
+      mockConfig.configPaths = ['/path/to/.jolt.json']
       mockConfig[Symbol.iterator] = vi.fn().mockReturnValue([][Symbol.iterator]())
 
       await command.command()
 
       expect(mockStdout.write).toHaveBeenCalledWith(expect.stringContaining('[Source file: /path/to/.jolt.json]'))
+    })
+
+    it('should show every config source file', async () => {
+      mockConfig.configPaths = ['/path/to/.jolt.json', '/path/to/.jolt.local.json']
+      mockConfig[Symbol.iterator] = vi.fn().mockReturnValue([][Symbol.iterator]())
+
+      await command.command()
+
+      expect(mockStdout.write).toHaveBeenCalledWith(
+        expect.stringContaining('[Source files: /path/to/.jolt.json, /path/to/.jolt.local.json]'),
+      )
     })
 
     it('should display sites config with nested indentation', async () => {
@@ -466,7 +477,7 @@ describe('ConfigCommand', () => {
 
   describe('listConfig method', () => {
     it('should list config values with proper formatting', async () => {
-      mockConfig.configPath = '/test/.jolt.json'
+      mockConfig.configPaths = ['/test/.jolt.json']
       mockConfig[Symbol.iterator] = vi.fn().mockReturnValue(
         [
           ['stringKey', 'simple value'],
@@ -506,7 +517,7 @@ describe('ConfigCommand', () => {
     })
 
     it('should handle config without source file', async () => {
-      mockConfig.configPath = undefined
+      mockConfig.configPaths = []
       mockConfig[Symbol.iterator] = vi.fn().mockReturnValue([][Symbol.iterator]())
 
       await command.listConfig()

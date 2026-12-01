@@ -68,8 +68,8 @@ Before finishing any change, run `yarn lint --write`, `yarn build` and `yarn tes
 
 ### Configuration
 
-- `getConfig()` loads the **first** existing, non-empty file from `.jolt.json`, `./bin/.env`, `.env`. Files are not
-  merged
+- `getConfig()` merges three layers, each overriding the one before it: `~/.config/jolt/config.json`, the **first**
+  existing, non-empty file from `.jolt.json`, `./bin/.env`, `.env`, and `.jolt.local.json`
 - Config values support templating with `{type:variable}`. Types: `arg`, `param`, `cmd`, `compose`, `db`, `tf`/`tofu`/
   `terraform`, `conf`/`config`, `git`, `site` (e.g. `{tf:cluster_name}`, `{config:imageName}`, `{cmd:docker}`)
 - `sites` holds per-site overrides; `config.setSite()` selects one, and `defaultSite` sets the default

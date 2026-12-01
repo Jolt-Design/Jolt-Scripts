@@ -4,7 +4,9 @@ const concepts = `
 CONCEPTS
 
 Config
-  Jolt reads the first existing, non-empty file from .jolt.json, ./bin/.env and .env. Files are not merged.
+  Jolt merges three layers, each overriding the one before it: ~/.config/jolt/config.json (or
+  $XDG_CONFIG_HOME/jolt/config.json), then the first existing, non-empty file from .jolt.json, ./bin/.env and .env,
+  then .jolt.local.json. Objects are merged key by key, and anything else, including arrays, is replaced.
   Run \`jolt config\` to see every resolved value and command, or \`jolt config --format json\` for machine-readable
   output. Run \`jolt config init\` to create .jolt.json with a $schema reference for editor autocompletion.
 
