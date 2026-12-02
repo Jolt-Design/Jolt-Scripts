@@ -306,17 +306,6 @@ export class ConfigInitCommand extends JoltCommand {
         // Ignore database detection errors, just skip auto-population
       }
 
-      // Auto-populate compose project name if available
-      try {
-        const composeConfig = await config.getComposeConfig()
-
-        if (composeConfig?.name) {
-          newConfigData.composeProject = composeConfig.name
-        }
-      } catch {
-        // Ignore compose config detection errors, just skip auto-population
-      }
-
       // Auto-populate branch name with default branch
       try {
         const gitCommand = await config.command('git')

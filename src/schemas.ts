@@ -46,7 +46,6 @@ export const JoltConfigSchema = z
     awsRegion: z.string().optional().describe('AWS region for operations').default('eu-west-1'),
 
     // Docker Configuration
-    composeProject: z.string().optional().describe('Name of the Compose project'),
     imageName: z.string().optional().describe('Docker image name for production builds'),
     devImageName: z
       .string()
