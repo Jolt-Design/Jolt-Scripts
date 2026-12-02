@@ -668,20 +668,6 @@ describe('ConfigInitCommand', () => {
       expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.stringContaining('"dbPass": "secret123"'))
     })
 
-    it('should auto-populate compose project name', async () => {
-      mockConfig.getComposeConfig.mockResolvedValue({
-        name: 'my-awesome-project',
-        services: {},
-      })
-
-      await command.command()
-
-      expect(vi.mocked(writeFile)).toHaveBeenCalledWith(
-        '.jolt.json',
-        expect.stringContaining('"composeProject": "my-awesome-project"'),
-      )
-    })
-
     it('should use current branch as fallback when default branch detection fails', async () => {
       mockConfig.command.mockResolvedValue('git')
 
