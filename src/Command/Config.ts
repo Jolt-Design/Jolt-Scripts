@@ -283,29 +283,6 @@ export class ConfigInitCommand extends JoltCommand {
         // Ignore git errors, just skip auto-population
       }
 
-      // Auto-populate database container info if available
-      try {
-        const dbInfo = await config.getDBContainerInfo()
-
-        if (dbInfo) {
-          newConfigData.dbContainer = dbInfo.name
-
-          if (dbInfo.credentials.db) {
-            newConfigData.dbName = dbInfo.credentials.db
-          }
-
-          if (dbInfo.credentials.user) {
-            newConfigData.dbUser = dbInfo.credentials.user
-          }
-
-          if (dbInfo.credentials.pass) {
-            newConfigData.dbPass = dbInfo.credentials.pass
-          }
-        }
-      } catch {
-        // Ignore database detection errors, just skip auto-population
-      }
-
       // Auto-populate branch name with default branch
       try {
         const gitCommand = await config.command('git')
