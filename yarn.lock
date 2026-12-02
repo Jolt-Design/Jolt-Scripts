@@ -188,7 +188,7 @@ __metadata:
     clipanion: "npm:^4.0.0-rc.4"
     dotenv: "npm:^18.0.10"
     execa: "npm:^10.2.1"
-    object-resolve-path: "npm:^1.1.1"
+    object-resolve-path: "npm:^1.1.2"
     rimraf: "npm:^6.1.4"
     typanion: "npm:^3.14.0"
     typescript: "npm:^7.0.2"
@@ -1177,10 +1177,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"object-resolve-path@npm:^1.1.1":
-  version: 1.1.1
-  resolution: "object-resolve-path@npm:1.1.1"
-  checksum: 10c0/dba6e88fe4e3919b5638e39a07dde47d85b85e95d567bc6d99122c6c51eb454658de83ade3eab30c7a15a885c7861860fc691ec7c240f2ffb353542dfd4019ea
+"object-resolve-path@npm:^1.1.2":
+  version: 1.1.2
+  resolution: "object-resolve-path@npm:1.1.2"
+  checksum: 10c0/f1e99744742186b73ee8578c67cda26aa019d5309c1f9b2f1796460f1df052dde3db0fd7cfa6d0e340a219b1e1c84be11fd21d4cf977feef6a1614f3771eb13f
   languageName: node
   linkType: hard
 
