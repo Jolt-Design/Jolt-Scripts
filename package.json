@@ -44,7 +44,7 @@
     "clipanion": "^4.0.0-rc.4",
     "dotenv": "^18.0.10",
     "execa": "^10.2.1",
-    "object-resolve-path": "^1.1.2",
+    "object-resolve-path": "^1.2.0",
     "typanion": "^3.14.0",
     "which": "^7.0.0",
     "yaml": "^2.9.1",
