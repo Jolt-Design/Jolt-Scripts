@@ -149,4 +149,6 @@ Define preparation commands to run before builds:
 - `jolt worktree list` shows each checkout's ports
 - `jolt worktree down` removes the worktree's containers and drops its database copy
 
+In a worktree, `jolt db` and `jolt cache` use the main checkout's containers, and the worktree's database copy if it has one. `jolt db reset` is refused there.
+
 They use `wpContainer` and `wpCliContainer`. `--copy-db` also uses `dbRootPass` (default: `joltwprootpass`), which has to match the local database container's root password.

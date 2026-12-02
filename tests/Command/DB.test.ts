@@ -4,9 +4,14 @@ import { pipeline } from 'node:stream/promises'
 import { createGzip } from 'node:zlib'
 import { execa } from 'execa'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { DBDumpCommand, DBResetCommand } from '../../src/Command/DB.js'
+import { DBAwaitCommand, DBDumpCommand, DBResetCommand } from '../../src/Command/DB.js'
+import { useMainCheckout } from '../../src/Command/Worktree.js'
 import type { Config } from '../../src/Config.js'
 import { execC, which } from '../../src/utils.js'
+
+vi.mock('../../src/Command/Worktree.js', () => ({
+  useMainCheckout: vi.fn(),
+}))
 
 vi.mock('../../src/utils.js', () => ({
   execC: vi.fn(),
@@ -91,6 +96,60 @@ describe('DBDumpCommand', () => {
 
     // Mock execC for database size queries - default to failure so tests don't expect db size queries
     vi.mocked(execC).mockResolvedValue({ exitCode: 1, stdout: '', stderr: '', failed: true } as any)
+  })
+
+  it.each([
+    ['the main checkout', undefined, undefined, 'testdb'],
+    ['a worktree', { mainPath: '/repos/site' }, '/repos/site', 'testdb'],
+    ['a worktree with a copy', { mainPath: '/repos/site', copy: 'jolt_wt_x' }, '/repos/site', 'jolt_wt_x'],
+  ])('should dump from %s', async (_name, worktree, cwd, database) => {
+    vi.mocked(useMainCheckout).mockResolvedValueOnce(worktree)
+    command.quiet = false
+    mockConfig.get.mockResolvedValue('test.sql')
+    mockConfig.getComposeCommand.mockResolvedValue(['docker', ['compose']])
+    mockConfig.getDBContainerInfo.mockResolvedValue({
+      name: 'test-db',
+      dumpCommand: 'mysqldump',
+      credentials: { user: 'root', pass: 'password', db: 'testdb' },
+    })
+
+    expect(await command.command()).toBe(0)
+
+    expect(execa).toHaveBeenCalledWith(
+      'docker',
+      expect.arrayContaining(['mysqldump', database]),
+      expect.objectContaining({ cwd }),
+    )
+
+    const output = mockStdout.write.mock.calls.flat().join('')
+    expect(output.includes(`using the main checkout's containers in /repos/site, database ${database}`)).toBe(
+      !!worktree,
+    )
+  })
+
+  it("should ping the main checkout's database from a worktree", async () => {
+    vi.mocked(useMainCheckout).mockResolvedValueOnce({ mainPath: '/repos/site' })
+    mockConfig.getComposeCommand.mockResolvedValue(['docker', ['compose']])
+    mockConfig.getDBContainerInfo.mockResolvedValue({
+      name: 'test-db',
+      adminCommand: 'mysqladmin',
+      credentials: { user: 'root', pass: 'password', db: 'testdb' },
+    })
+    vi.mocked(execC).mockResolvedValue({ exitCode: 0 } as any)
+    const awaitCommand = Object.assign(new DBAwaitCommand(), {
+      config: mockConfig,
+      context: command.context,
+      target: undefined,
+      timeout: 5,
+      quiet: false,
+    })
+
+    expect(await awaitCommand.command()).toBe(0)
+    expect(execC).toHaveBeenCalledWith(
+      'docker',
+      expect.arrayContaining(['ping']),
+      expect.objectContaining({ cwd: '/repos/site' }),
+    )
   })
 
   it('should use external gzip when available', async () => {
@@ -325,6 +384,16 @@ describe('DBResetCommand', () => {
     command.quiet = false
 
     vi.mocked(execC).mockResolvedValue({ exitCode: 0 } as any)
+  })
+
+  it('should refuse in a worktree without running anything', async () => {
+    vi.mocked(useMainCheckout).mockResolvedValueOnce({ mainPath: '/repos/site' })
+    command.backup = true
+
+    expect(await command.command()).toBe(3)
+    expect(mockCli.run).not.toHaveBeenCalled()
+    expect(execC).not.toHaveBeenCalled()
+    expect(mockStderr.write).toHaveBeenCalledWith(expect.stringContaining('Run this command in /repos/site'))
   })
 
   it('should wait for the DB to be ready before activating dev plugins', async () => {
