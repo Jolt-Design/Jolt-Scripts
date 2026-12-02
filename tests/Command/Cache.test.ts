@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CacheFlushCommand } from '../../src/Command/Cache.js'
+import { useMainCheckout } from '../../src/Command/Worktree.js'
 import type { Config } from '../../src/Config.js'
 import { execC } from '../../src/utils.js'
+
+vi.mock('../../src/Command/Worktree.js')
 
 vi.mock('../../src/utils.js', () => ({
   execC: vi.fn(),
@@ -61,6 +64,22 @@ describe('CacheFlushCommand', () => {
   })
 
   describe('command execution', () => {
+    it("should flush the main checkout's cache from a worktree", async () => {
+      vi.mocked(useMainCheckout).mockResolvedValueOnce({ mainPath: '/repos/site' })
+      mockConfig.getComposeCommand.mockResolvedValue(['docker', ['compose']])
+      mockConfig.getCacheContainerInfo.mockResolvedValue({ name: 'redis', cliCommand: 'redis-cli' })
+
+      await command.command()
+
+      expect(execC).toHaveBeenCalledWith('docker', ['compose', 'exec', 'redis', 'redis-cli', 'flushall'], {
+        context: mockContext,
+        cwd: '/repos/site',
+      })
+      expect(mockStdout.write).toHaveBeenCalledWith(
+        expect.stringContaining("using the main checkout's containers in /repos/site"),
+      )
+    })
+
     it('should successfully flush Redis cache', async () => {
       // Setup mocks
       mockConfig.getComposeCommand.mockResolvedValue(['docker', ['compose']])

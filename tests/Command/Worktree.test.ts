@@ -6,6 +6,7 @@ import {
   buildOverride,
   getCopyName,
   getProjectName,
+  useMainCheckout,
   WorktreeDownCommand,
   WorktreeListCommand,
   WorktreeSetupCommand,
@@ -228,6 +229,33 @@ describe('worktree commands', () => {
     expect(await create(make()).command()).toBe(1)
     expect(writeFile).not.toHaveBeenCalled()
     expect(calls).toHaveLength(1)
+  })
+
+  describe('useMainCheckout', () => {
+    it('should do nothing in the main checkout', async () => {
+      isMain = true
+
+      expect(await useMainCheckout(config)).toBeUndefined()
+      expect(config).not.toHaveProperty('composeCwd')
+    })
+
+    it('should do nothing outside a Git repository', async () => {
+      vi.mocked(execC).mockRejectedValueOnce(new Error('not a git repository'))
+
+      expect(await useMainCheckout(config)).toBeUndefined()
+      expect(config).not.toHaveProperty('composeCwd')
+    })
+
+    it('should point Compose at the main checkout from a worktree', async () => {
+      expect(await useMainCheckout(config)).toEqual({ mainPath: MAIN, copy: undefined })
+      expect(config.composeCwd).toBe(MAIN)
+    })
+
+    it('should find the database copy', async () => {
+      files[overridePath] = `${MARKER}# Database copy: jolt_wt_x\n`
+
+      expect(await useMainCheckout(config)).toEqual({ mainPath: MAIN, copy: 'jolt_wt_x' })
+    })
   })
 
   describe('setup', () => {

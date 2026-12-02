@@ -35,5 +35,6 @@ In a new worktree, install the root project's dependencies, then run `jolt workt
 - `jolt worktree up` starts the worktree's site when a task needs it. It needs the main checkout's stack running and shares its database, cache and mail. Add `--copy-db` for work that changes the schema or data.
 - `jolt worktree list` shows each checkout's ports. Use them instead of `localhost:8080`, which is the main checkout's site.
 - `jolt worktree down` removes the site and permanently drops its database copy. Tell the user before running it.
+- `jolt db` and `jolt cache` use the main checkout's containers, and the worktree's database copy if it has one. `jolt cache flush` clears the cache the main site uses too. `jolt db reset` is refused.
 
 If `jolt worktree setup --help` fails, the repo's version doesn't have these commands. Say so, and don't start a second stack by hand.

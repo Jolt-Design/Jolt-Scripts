@@ -280,6 +280,15 @@ describe('Config', () => {
       } as any)
     })
 
+    it('should read the config again from composeCwd once it is set', async () => {
+      await config.getComposeConfig()
+      config.composeCwd = '/repos/site'
+      await config.getComposeConfig()
+
+      expect(utils.execC).toHaveBeenCalledTimes(2)
+      expect(utils.execC).toHaveBeenLastCalledWith(expect.any(String), expect.any(Array), { cwd: '/repos/site' })
+    })
+
     it('should retrieve and parse docker compose config', async () => {
       const result = await config.getComposeConfig()
       expect(result).toEqual({ services: { test: { image: 'test' } } })

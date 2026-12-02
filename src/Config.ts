@@ -66,6 +66,16 @@ export class Config {
   private parseArgCache = new Map<string, Promise<string>>()
   private commandOverrideCache = new Map<string, CommandOverride>()
   private wordPressConfigCache: WordPressConfig | null | undefined
+  private _composeCwd: string | undefined
+
+  /**
+   * Where to run Compose, if not in the current directory
+   */
+  set composeCwd(cwd: string) {
+    this._composeCwd = cwd
+    this.composeConfig = undefined
+    this.parseArgCache.clear()
+  }
 
   get configPaths() {
     return this._configPaths
@@ -416,7 +426,10 @@ export class Config {
     }
 
     try {
-      const result = await execC(await this.command('compose'), ["--profile='*'", 'config', '--format=json'])
+      const result = await execC(await this.command('compose'), ["--profile='*'", 'config', '--format=json'], {
+        cwd: this._composeCwd,
+      })
+
       const output = result.stdout?.toString()
 
       if (output !== undefined) {

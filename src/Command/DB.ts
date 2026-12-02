@@ -9,6 +9,7 @@ import { execa } from 'execa'
 import * as t from 'typanion'
 import { delay, execC, which } from '../utils.js'
 import JoltCommand from './JoltCommand.js'
+import { useMainCheckout } from './Worktree.js'
 
 /**
  * Format file size in human readable format
@@ -33,6 +34,7 @@ async function getDatabaseSize(
   composeCommand: string,
   composeArgs: string[],
   containerInfo: { name: string; cliCommand: string; credentials: { db: string; user: string; pass: string } },
+  cwd?: string,
 ): Promise<number | null> {
   try {
     const { name: container, cliCommand, credentials } = containerInfo
@@ -58,6 +60,7 @@ async function getDatabaseSize(
         '--skip-column-names',
       ],
       {
+        cwd,
         shell: false,
         reject: false,
       },
@@ -123,6 +126,9 @@ export class DBDumpCommand extends JoltCommand {
       overwriting it. With \`--backup\`, writes \`backup-<date>.sql.gz\` into \`dbBackupPath\`. A \`.gz\` seed name is
       gzipped.
 
+      In a Git worktree, dumps from the main checkout's database container, using the worktree's database copy if it
+      has one.
+
       Requires docker, compose and \`dbSeed\` (or \`dbBackupPath\` with \`--backup\`). Exits 2 if no database container
       is found.
     `,
@@ -147,6 +153,8 @@ export class DBDumpCommand extends JoltCommand {
       context: { stdout, stderr },
     } = this
 
+    const worktree = await useMainCheckout(config)
+    const cwd = worktree?.mainPath
     let filename: string
     let shouldGzip = backup
 
@@ -173,6 +181,19 @@ export class DBDumpCommand extends JoltCommand {
     }
 
     const { name: container, dumpCommand, credentials, cliCommand } = containerInfo
+
+    if (worktree) {
+      credentials.db = worktree.copy ?? credentials.db
+
+      if (!quiet) {
+        stdout.write(
+          ansis.blue(
+            `🛢️ Worktree: using the main checkout's containers in ${worktree.mainPath}, database ${credentials.db}.\n`,
+          ),
+        )
+      }
+    }
+
     const backupPath = backup ? await config.get('dbBackupPath') : undefined
     let filePath = backup ? path.resolve(backupPath as string, filename) : path.resolve(filename)
 
@@ -193,15 +214,20 @@ export class DBDumpCommand extends JoltCommand {
         stdout.write(ansis.blue('🛢️ Getting database size for progress estimation...\n'))
       }
 
-      dbSize = await getDatabaseSize(composeCommand, args, {
-        name: container || '',
-        cliCommand,
-        credentials: {
-          db: credentials.db,
-          user: credentials.user,
-          pass: credentials.pass,
+      dbSize = await getDatabaseSize(
+        composeCommand,
+        args,
+        {
+          name: container || '',
+          cliCommand,
+          credentials: {
+            db: credentials.db,
+            user: credentials.user,
+            pass: credentials.pass,
+          },
         },
-      })
+        cwd,
+      )
 
       if (dbSize && !quiet) {
         stdout.write(ansis.blue(`🛢️ Database size: ${formatFileSize(dbSize)}\n`))
@@ -226,6 +252,7 @@ export class DBDumpCommand extends JoltCommand {
     try {
       result = await execa(composeCommand, args, {
         buffer: { stdout: false },
+        cwd,
         stderr,
         stdout: { file: filePath },
       })
@@ -297,6 +324,8 @@ export class DBResetCommand extends JoltCommand {
       waits for the database and activates those plugins.
 
       Without a backup the local data is lost. Only local Docker volumes are affected.
+
+      Refused in a Git worktree, which shares the main checkout's database: exits 3 without changing anything.
     `,
     examples: [
       ['Reset, keeping a backup', '$0 db reset'],
@@ -316,6 +345,15 @@ export class DBResetCommand extends JoltCommand {
       context: { stdout, stderr },
       quiet,
     } = this
+
+    const worktree = await useMainCheckout(config)
+
+    if (worktree) {
+      stderr.write(
+        ansis.red(`🛢️ Can't reset the database from a Git worktree. Run this command in ${worktree.mainPath}.\n`),
+      )
+      return 3
+    }
 
     if (!quiet) {
       stdout.write(ansis.blue('🛢️ Backing up current database...\n'))
@@ -436,7 +474,8 @@ export class DBAwaitCommand extends JoltCommand {
     description: 'Wait until the local database container accepts connections',
     details: `
       Pings the database once a second until it answers or the timeout (default 300 seconds) passes. The container
-      defaults to the one found in the Compose config; pass a service name to choose another.
+      defaults to the one found in the Compose config; pass a service name to choose another. In a Git worktree, it
+      waits for the main checkout's container.
 
       Exits 0 when the database is ready, 1 if the container can't be found and 2 on timeout.
     `,
@@ -467,6 +506,7 @@ export class DBAwaitCommand extends JoltCommand {
     } = this
 
     const endTime = Date.now() + timeout * 1000
+    const worktree = await useMainCheckout(config)
     const realTarget = target || (await config.getDBContainerInfo())?.name
     const info = await config.getDBContainerInfo(realTarget)
 
@@ -476,6 +516,15 @@ export class DBAwaitCommand extends JoltCommand {
     }
 
     if (!quiet) {
+      if (worktree) {
+        const database = worktree.copy ?? info.credentials.db
+        stdout.write(
+          ansis.blue(
+            `🛢️ Worktree: using the main checkout's containers in ${worktree.mainPath}, database ${database}.\n`,
+          ),
+        )
+      }
+
       stdout.write(ansis.blue(`🛢️ Waiting for DB container ${realTarget} to finish loading...\n`))
     }
 
@@ -497,6 +546,7 @@ export class DBAwaitCommand extends JoltCommand {
           'ping',
         ],
         {
+          cwd: worktree?.mainPath,
           reject: false,
           shell: false,
           timeout: endTime - Date.now(),
