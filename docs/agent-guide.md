@@ -27,3 +27,13 @@ Older versions of Jolt Scripts don't have `jolt --help` or `jolt reference`. `jo
 - WordPress updates: `jolt wp update` makes a `joltWpUpdate/<date>` branch with one commit per update and doesn't push. Review with `jolt wp update modify`, merge with `jolt wp update merge`, tidy with `jolt wp update clean --dry-run` first.
 - Ship an image: `jolt docker build`, `tag`, `login`, `push`, then `jolt aws ecs deploy`.
 - Check a deployment: `jolt aws status` (add `--format json` for scripts) and `jolt aws logs tail <group> --clean`.
+
+## Git worktrees
+
+In a new worktree, install the root project's dependencies, then run `jolt worktree setup`. It installs what lint, builds and tests need, and points `docker compose` there at the worktree's own project, so it can't touch the main checkout's containers.
+
+- `jolt worktree up` starts the worktree's site when a task needs it. It needs the main checkout's stack running and shares its database, cache and mail. Add `--copy-db` for work that changes the schema or data.
+- `jolt worktree list` shows each checkout's ports. Use them instead of `localhost:8080`, which is the main checkout's site.
+- `jolt worktree down` removes the site and permanently drops its database copy. Tell the user before running it.
+
+If `jolt worktree setup --help` fails, the repo's version doesn't have these commands. Say so, and don't start a second stack by hand.
