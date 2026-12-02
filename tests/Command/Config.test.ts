@@ -647,7 +647,7 @@ describe('ConfigInitCommand', () => {
       )
     })
 
-    it('should auto-populate database container info', async () => {
+    it('should not write database settings', async () => {
       mockConfig.getDBContainerInfo.mockResolvedValue({
         name: 'mysql-db',
         credentials: {
@@ -659,13 +659,10 @@ describe('ConfigInitCommand', () => {
 
       await command.command()
 
-      expect(vi.mocked(writeFile)).toHaveBeenCalledWith(
-        '.jolt.json',
-        expect.stringContaining('"dbContainer": "mysql-db"'),
-      )
-      expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.stringContaining('"dbName": "myapp"'))
-      expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.stringContaining('"dbUser": "appuser"'))
-      expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.stringContaining('"dbPass": "secret123"'))
+      expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.not.stringContaining('"dbContainer"'))
+      expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.not.stringContaining('"dbName"'))
+      expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.not.stringContaining('"dbUser"'))
+      expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.not.stringContaining('"dbPass"'))
     })
 
     it('should use current branch as fallback when default branch detection fails', async () => {
@@ -810,24 +807,6 @@ describe('ConfigInitCommand', () => {
 
       expect(result).toBe(0)
       expect(mockStdout.write).toHaveBeenCalledWith(expect.stringContaining('📄 Creating new .jolt.json file'))
-    })
-
-    it('should skip database info when credentials are incomplete', async () => {
-      mockConfig.getDBContainerInfo.mockResolvedValue({
-        name: 'db',
-        credentials: {
-          db: 'myapp',
-          user: undefined, // Missing user
-          pass: undefined, // Missing password
-        },
-      })
-
-      await command.command()
-
-      expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.stringContaining('"dbContainer": "db"'))
-      expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.stringContaining('"dbName": "myapp"'))
-      expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.not.stringContaining('"dbUser"'))
-      expect(vi.mocked(writeFile)).toHaveBeenCalledWith('.jolt.json', expect.not.stringContaining('"dbPass"'))
     })
 
     it('should handle non-GitHub repositories', async () => {
