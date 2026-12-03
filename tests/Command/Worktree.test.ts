@@ -408,6 +408,28 @@ describe('worktree commands', () => {
       expect(ran('DROP DATABASE')).toHaveLength(0)
     })
 
+    it('should take ownership of the files in a one-off container when the site is stopped', async () => {
+      files[overridePath] = MARKER
+      running = ['db']
+
+      expect(await create(new WorktreeDownCommand()).command()).toBe(0)
+      expect(ran('chown')[0].args).toContain(
+        'run --rm --no-deps --pull never --entrypoint= --user root web find /var/www/html',
+      )
+      expect(context.stderr.write).not.toHaveBeenCalled()
+    })
+
+    it('should say how to fix the files if it could not take ownership', async () => {
+      files[overridePath] = MARKER
+      const exec = vi.mocked(execC).getMockImplementation() as any
+      vi.mocked(execC).mockImplementation((async (command: string, args: string[], options: any) =>
+        args.includes('chown') ? { stdout: '', exitCode: 1 } : exec(command, args, options)) as any)
+
+      expect(await create(new WorktreeDownCommand()).command()).toBe(0)
+      expect(context.stderr.write.mock.calls.flat().join('')).toContain(`sudo chown -R 1000:1000 ${WORKTREE}`)
+      expect(ran('down')).toHaveLength(1)
+    })
+
     it('should drop its copy and forget it', async () => {
       files[overridePath] = `${MARKER}# Database copy: jolt_wt_x\n`
 

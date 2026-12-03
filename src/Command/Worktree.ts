@@ -607,18 +607,28 @@ export class WorktreeDownCommand extends WorktreeCommand {
     const targets = (composeConfig.services[wpContainer]?.volumes ?? [])
       .filter(({ source, type }) => type === 'bind' && source?.startsWith(`${checkout.path}${path.sep}`))
       .map(({ target }) => target)
-    const isRunning = (await this.getRunningServices(checkout.path)).includes(wpContainer)
 
     // On Windows, uid is -1 and file ownership doesn't apply
-    if (uid === -1 || targets.length === 0 || !isRunning) {
+    if (uid === -1 || targets.length === 0) {
       return
     }
 
+    const isRunning = (await this.getRunningServices(checkout.path)).includes(wpContainer)
+    const container = isRunning ? ['exec', '-T'] : ['run', '--rm', '--no-deps', '--pull', 'never', '--entrypoint=']
     const findArgs = ['find', ...targets, '-xdev', '!', '-user', String(uid), '-exec', 'chown', '-h', `${uid}:${gid}`]
+    const { stderr } = this.context
+    const result = await this.compose(
+      checkout.path,
+      [...container, '--user', 'root', wpContainer, ...findArgs, '{}', '+'],
+      { stdin: 'ignore', stderr },
+    )
 
-    await this.compose(checkout.path, ['exec', '-T', '--user', 'root', wpContainer, ...findArgs, '{}', '+'], {
-      stdin: 'ignore',
-      stderr: this.context.stderr,
-    })
+    if (result.exitCode !== 0) {
+      stderr.write(
+        ansis.yellow(
+          `⚠️ Could not give you back the files the containers created as root, so \`git worktree remove\` may fail. Run \`sudo chown -R ${uid}:${gid} ${checkout.path}\` first.\n`,
+        ),
+      )
+    }
   }
 }
