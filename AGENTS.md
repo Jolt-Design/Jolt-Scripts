@@ -23,6 +23,12 @@ WordPress/Docker development and AWS/Nexcess deployment workflows. It is built o
 
 Before finishing any change, run `yarn lint --write`, `yarn build` and `yarn test:run`.
 
+## Releasing
+
+Releases go straight to `master`, without a PR. Bump `version` in `package.json` in a commit of its own named
+`Version x.y.z`, tag it `x.y.z` (no `v`), then push the commit and the tag. Pushing the tag runs
+`.github/workflows/publish-npm.yml`, which publishes to npm.
+
 ## Environment
 
 - Yarn v4 with `nodeLinker: node-modules` (dependencies live in `node_modules`, not PnP). `enableScripts: false` is
