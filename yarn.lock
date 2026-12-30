@@ -183,7 +183,7 @@ __metadata:
     "@types/which": "npm:^3.0.5"
     "@vitest/coverage-v8": "npm:^5.1.2"
     "@vitest/ui": "npm:^5.1.2"
-    ansis: "npm:^4.5.0"
+    ansis: "npm:^4.6.2"
     change-case: "npm:^5.4.4"
     clipanion: "npm:^4.0.0-rc.4"
     dotenv: "npm:^18.0.10"
@@ -663,10 +663,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ansis@npm:^4.5.0":
-  version: 4.5.0
-  resolution: "ansis@npm:4.5.0"
-  checksum: 10c0/4c52dd5c40f0b2450cae3b581153ec25529e8f849f113658a6353f63ad7b647f2e2b27129ed58f00db554a420f41ec72ce153ec6bdf9db07550855a345482c6c
+"ansis@npm:^4.6.2":
+  version: 4.6.2
+  resolution: "ansis@npm:4.6.2"
+  checksum: 10c0/a2f81ec1e5670e21055227aee12ab9ffbf2a826e01057bf4a63650c611dbead0ee2a55ae06076da4512e2e521162a11a179c06ac681831d6cef2aac00412da9e
   languageName: node
   linkType: hard
 
